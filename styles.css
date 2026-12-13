@@ -1536,14 +1536,28 @@ dialog::backdrop {
   gap: 12px;
 }
 .map-title { font-size: 15px; font-weight: 620; color: var(--text); }
-.map-title span, .more-regions, .stats-source { color: var(--accent); }
+.map-title span, .stats-source { color: var(--accent); }
+.dots {
+  position: relative;
+  display: block;
+  margin: 10px auto;
+}
+.dots img { width: 100%; height: auto; }
+.dots i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #244fed;
+  box-shadow: 0 0 0 3px #244fed25;
+  transform: translate(-50%,-50%);
+}
+.visitors .visit-counts > span:only-child { flex-direction: row-reverse; justify-content: flex-end; gap: 6px; }
+.visitors .visit-counts b { font-size: 16px; }
 .visit-counts { display: grid; gap: 5px; margin: 10px 0; }
 .visit-counts b, .region-row b { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
-.region-label, .more-regions, .local { display:block; font-size: 12px; margin: 9px 0 4px; }
-.region-label { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 600; }
+.local { display:block; font-size: 12px; margin: 9px 0 4px; }
 .region-row { padding: 3px 0; }
 .region-row > span { overflow-wrap: anywhere; }
-.visitors .region-row > span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 dialog[aria-labelledby="visitor-title"] { width: min(470px,92vw); }
 .visit-note h2 { font-size: 26px; }
 .visit-note h3 { font-size: 15px; margin: 18px 0 6px; }

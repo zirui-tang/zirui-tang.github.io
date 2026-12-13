@@ -14,9 +14,19 @@ const visits = (() => {
     return `<span class="visit-counts">${metrics.map(([label,n]) =>
       `<span><span>${label}</span><b>${n.toLocaleString()}</b></span>`).join('')}</span>`;
   }
-  function rows(limit) {
+  function visitorMap() {
+    const dots = stats.countries.map(({region, n}) => {
+      const point = regionPoints[region];
+      if (!point) return '';
+      const [x,y] = point;
+      const size = Math.min(4.6, 1.9 + Math.log2(1 + n) * 0.45);
+      return `<i style="left:${x / 12}%;top:${y / 5.6}%;width:${size}%"></i>`;
+    }).join('');
+    return `<span class="dots" aria-hidden="true"><img src="assets/world.png" alt="" width="1200" height="560">${dots}</span>`;
+  }
+  function rows() {
     const regionName = new Intl.DisplayNames([lang ? 'zh-CN' : 'en'], {type:'region'});
-    return stats.countries.slice(0,limit).map(({region,n}) =>
+    return stats.countries.map(({region,n}) =>
       `<span class="region-row"><span>${regionName.of(region)}</span><b>${n.toLocaleString()}</b></span>`
     ).join('');
   }
@@ -47,10 +57,9 @@ const visits = (() => {
   function render() {
     if (!stats) return;
     const html = `<button type="button" class="visitors" aria-haspopup="dialog">
-      <span class="map-title">${t('Site traffic', '访问统计')}<span>↗</span></span>
+      <span class="map-title">${t('Visitor map', '访客地图')}<span>↗</span></span>
+      ${visitorMap()}
       ${counters()}
-      ${stats.countries.length ? `<span class="region-label">${heading()}</span>${rows(3)}` : ''}
-      ${stats.countries.length > 3 ? `<span class="more-regions">${t('All regions', '全部地区')} (${stats.countries.length}) →</span>` : ''}
       ${local ? `<span class="local">${t('This browser only','仅本机浏览器')}</span>` : ''}
     </button>`;
     document.querySelectorAll('.visitor-slot').forEach(el=>{
