@@ -64,7 +64,6 @@ function nav() {
 }
 function tools() {
   return `<div class="tools"><button class="lang" data-action="lang" aria-label="${t('切换为中文', 'Switch to English')}">${t('中文', 'EN')}</button>
-    ${out(links.cv, t('CV', '简历') + ' <span>↗</span>', 'cv')}
     <button class="menu" data-action="menu" aria-expanded="false" aria-label="${t('Navigation', '导航')}">${icon('menu')}</button></div>`;
 }
 function header() {
@@ -94,7 +93,7 @@ function hero() {
   return `<aside><span class="portrait"><img src="assets/avatar-santa.jpg" alt="Zirui Tang" width="940" height="940"></span>
     ${name}<div class="role">${t('PhD student','计算机科学与技术博士研究生')}<br>${school}</div>
     <span class="location">${icon('pin')}${t('Shanghai, China', '中国上海')}</span>
-    ${social()}${out(links.cv, t('Curriculum vitae ↗', '个人简历 ↗'), 'full-cv')}
+    ${social()}
     <div class="visitor-slot"></div>
   </aside>`;
 }

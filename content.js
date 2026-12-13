@@ -2,7 +2,7 @@ const links = {
   mail: 'raymondtangzirui@163.com',
   github: 'https://github.com/RaymondTang2003',
   scholar: 'https://scholar.google.com/citations?user=YUqTZzoAAAAJ',
-  cv: 'assets/Zirui-Tang-CV.pdf',
+  academic: 'tangzirui@sjtu.edu.cn',
 };
 
 const topics = [
