@@ -11,6 +11,7 @@ const page = document.body.dataset.page || 'home';
 const t = (en, zh) => (lang ? zh : en);
 const glyphs = {
   github: 'f09b',
+  linkedin: 'f08c',
   scholar: 'f19d',
   mail: 'f0e0',
   down: 'f063',
@@ -42,7 +43,7 @@ function setFavicon() {
 }
 setFavicon();
 function icon(name) {
-  return `<i aria-hidden="true" class="icon ${name === 'github' ? 'brandicon' : ''}">&#x${glyphs[name]};</i>`;
+  return `<i aria-hidden="true" class="icon ${name === 'github' || name === 'linkedin' ? 'brandicon' : ''}">&#x${glyphs[name]};</i>`;
 }
 function out(url, title, cls = '') {
   return `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>`;
@@ -52,6 +53,7 @@ function social() {
     ${emailMenu()}
     ${out(links.scholar, icon('scholar') + 'Google Scholar')}
     ${out(links.github, icon('github') + 'GitHub')}
+    ${out(links.linkedin, icon('linkedin') + 'LinkedIn')}
   </div>`;
 }
 function emailMenu() {
@@ -103,21 +105,19 @@ function pageLink(key) {
   return prefix + (lang ? '?lang=zh' : '');
 }
 function nav() {
-  const items = [
-    ['home', 'Home', '首页'],
-    ['research', 'Research', '研究'],
-    ...(theme === 'studio' ? [['news', 'News', '近况'], ['publications', 'Publications', '论文'], ['about','About','关于我']] :
-      [['papers', 'Publications', '论文'], ['experience', 'Experience', '经历'], ['about', 'About', '关于我']]),
-  ];
-  return `<nav aria-label="${t('Sections', '章节')}">${items.map(([id, en, cn]) => {
-    const separate = theme === 'studio' && ['publications','about'].includes(id);
-    const href = separate ? pageLink(id) : (page === 'home' ? '' : pageLink('home')) + '#' + id;
+  const items = theme === 'studio'
+    ? [['home', 'Home', '首页'], ['publications', 'Publications', '论文']]
+    : [['home', 'Home', '首页'], ['research', 'Research', '研究'], ['papers', 'Publications', '论文'],
+       ['experience', 'Experience', '经历'], ['about', 'About', '关于我']];
+  return `<nav aria-label="${t('Navigation', '导航')}">${items.map(([id, en, cn]) => {
+    const href = theme === 'studio' && (id !== 'home' || page !== 'home') ? pageLink(id) : '#' + id;
     return `<a href="${href}" data-nav="${id}">${t(en,cn)}</a>`;
   }).join('')}</nav>`;
 }
 function tools() {
-  return `<div class="tools"><button class="lang" data-action="lang" aria-label="${t('切换为中文', 'Switch to English')}">${t('中文', 'EN')}</button>
-    <button class="menu" data-action="menu" aria-expanded="false" aria-label="${t('Navigation', '导航')}">${icon('menu')}</button></div>`;
+  const toggle = theme === 'studio' ? '' :
+    `<button class="menu" data-action="menu" aria-expanded="false" aria-label="${t('Navigation', '导航')}">${icon('menu')}</button>`;
+  return `<div class="tools"><button class="lang" data-action="lang" aria-label="${t('切换为中文', 'Switch to English')}">${t('中文', 'EN')}</button>${toggle}</div>`;
 }
 function header() {
   let logo =
@@ -350,20 +350,19 @@ function updateResults() {
     ? entries + more
     : `<p class="empty">${t('No papers match this search.', '没有匹配的论文。')} <button data-action="reset">${t('Clear filters', '清空筛选')}</button></p>`;
 }
-function experience() {
+function about() {
   const rows = journey.map(
     (r) => `<article class="job"><div class="institution"><img src="assets/${r[0]}.png" alt=""></div>
-    <div><h3>${r[3 + lang]}</h3><strong>${r[5 + lang]}</strong>${r[7] ? `<p>${r[7 + lang]}</p>` : ''}</div>
+    <div><h4>${r[3 + lang]}</h4><strong>${r[5 + lang]}</strong>${r[7] ? `<p>${r[7 + lang]}</p>` : ''}</div>
     <time>${r[1 + lang]}</time></article>`,
   );
-  return `<section id="experience" class="block"><h2>${t('Experience', '实习经历')}</h2>${rows.slice(0, 3).join('')}
-    <h2>${t('Education', '教育背景')}</h2>${rows.slice(3).join('')}
-    <h2>${t('Honors', '荣誉奖项')}</h2>
-    ${honors.map((h) => `<div class="award"><time>${h[0]}</time> ${h[1 + lang]}</div>`).join('')}</section>`;
-}
-function about() {
   return `<section id="about" class="block">
-    <h2>${t('Beyond research', '研究之外')}</h2>
+    <h2>${t('About', '关于我')}</h2>
+    <h3 id="experience">${t('Experience', '实习经历')}</h3>${rows.slice(0, 3).join('')}
+    <h3 id="education">${t('Education', '教育背景')}</h3>${rows.slice(3).join('')}
+    <h3 id="honors">${t('Honors', '荣誉奖项')}</h3>
+    ${honors.map((h) => `<div class="award"><time>${h[0]}</time> ${h[1 + lang]}</div>`).join('')}
+    <h3>${t('Beyond research', '研究之外')}</h3>
     <p>${t('I’m from Changzhou, Jiangsu. Away from my desk, I enjoy badminton, books, instrumental music, and long, occasionally idealistic conversations about how the world could be a little better.', '我来自江苏常州。工作之余，喜欢打羽毛球、看书、听纯音乐，也喜欢聊一些带着理想主义色彩的大问题，比如世界怎样才能变得更好一点。')}</p>
     </section>`;
 }
@@ -389,10 +388,9 @@ function render() {
   if (cancelArt) cancelArt();
   document.documentElement.lang = t('en', 'zh-CN');
   if (cancelEmail) cancelEmail();
-  const content = (theme !== 'studio' ? research() + paperSection() + experience() + about()
+  const content = (theme !== 'studio' ? research() + paperSection() + about()
     : page === 'publications' ? paperSection()
-    : page === 'about' ? experience() + about()
-    : research() + news()) + footer();
+    : research() + news() + about()) + footer();
   const intro = `<div class="intro"><h2>${t('Hi, I’m Zirui.', '你好，我是子瑞。')}</h2>
     <p>${t('I study <em>agent memory</em> and <em>data agents</em>. I’m curious about a simple question: what should an AI remember today to do better work tomorrow?', '我研究<em>智能体记忆</em>与<em>数据智能体</em>。我想弄清楚一个简单的问题，AI 今天应该记住什么，才能做好明天的工作？')}</p>
     <p>${t('My recent work at ByteDance explores how agents use the history of a team’s decisions. Previously, I worked on document understanding at Shanghai AI Laboratory and post-training at ModelBest.', '我在字节跳动研究如何让智能体利用团队的历史决策。此前在上海人工智能实验室参与文档理解研究，在面壁智能参与模型后训练。')}</p></div>`;
@@ -423,7 +421,7 @@ function render() {
 function markSection() {
   const targets = Array.from(document.querySelectorAll('nav a'));
   let active = page;
-  if (page === 'home') {
+  if (theme !== 'studio') {
     const sections = targets.filter(link => link.hash && document.querySelector(link.hash));
     const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 5;
     const atResearch = location.hash === '#research' && document.querySelector('#research')?.getBoundingClientRect().top >= 80;
@@ -439,6 +437,7 @@ function markSection() {
   });
 }
 function menu(open) {
+  if (theme === 'studio') return;
   site.querySelector('header').classList.toggle('open', open);
   site.querySelector('.menu').setAttribute('aria-expanded', open);
 }
@@ -517,7 +516,9 @@ dialog.addEventListener('close', () => document.body.classList.remove('reading')
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') menu(false);
 });
-window.addEventListener('hashchange', markSection);
-window.addEventListener('scroll', markSection, { passive: true });
+if (theme !== 'studio') {
+  window.addEventListener('hashchange', markSection);
+  window.addEventListener('scroll', markSection, { passive: true });
+}
 render();
 if (theme === 'studio') visits.start();

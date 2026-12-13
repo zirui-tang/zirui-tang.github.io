@@ -1,6 +1,7 @@
 const links = {
   mail: 'raymondtangzirui@163.com',
   github: 'https://github.com/RaymondTang2003',
+  linkedin: 'https://www.linkedin.com/in/%E5%AD%90%E7%91%9E-%E6%B1%A4-b307393b4/',
   scholar: 'https://scholar.google.com/citations?user=YUqTZzoAAAAJ',
   academic: 'tangzirui@sjtu.edu.cn',
 };

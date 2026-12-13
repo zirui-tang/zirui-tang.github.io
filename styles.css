@@ -452,7 +452,7 @@ footer {
 .job p,
 .note p,
 .authors,
-#about p {
+#about > p {
   color: var(--muted);
   margin-top: 6px;
   max-width: 70em;
@@ -489,11 +489,16 @@ footer {
   color: var(--accent);
   text-decoration: underline;
 }
-#experience h2 {
-  margin: 50px 0 19px;
+#about > h3 {
+  margin: 36px 0 14px;
+  font-size: 21px;
+  font-weight: 600;
 }
-#experience h2:first-child {
-  margin-top: 0;
+#about > h3:first-of-type { margin-top: 25px; }
+.job h4 {
+  font-size: 19px;
+  line-height: 1.38;
+  letter-spacing: -.025em;
 }
 .job {
   border-top: 1px solid var(--line);
@@ -539,7 +544,7 @@ time {
 .award time {
   flex: 0 0 130px;
 }
-#about p {
+#about > p {
   max-width: 42em;
   margin: 18px 0;
   font-size: 18px;
@@ -1020,7 +1025,7 @@ dialog::backdrop {
 .studio .job {
   gap: 16px;
 }
-.studio .job h3 {
+.studio .job h4 {
   font-size: 17px;
 }
 .studio .job time {
@@ -1112,6 +1117,16 @@ dialog::backdrop {
       500 16px DM,
       sans-serif;
   }
+  .studio nav {
+    position: static;
+    display: flex;
+    padding: 0;
+    gap: clamp(14px, 4vw, 24px);
+    border: 0;
+    font: 550 14px DM, sans-serif;
+  }
+  .studio .bar { gap: clamp(13px, 4vw, 28px); }
+  .studio nav a.current:after { display: block; }
   header.open nav {
     display: grid;
     gap: 3px;
@@ -1362,8 +1377,9 @@ dialog::backdrop {
     width: 30px;
     height: 30px;
   }
-  #experience h2 {
-    margin-top: 35px;
+  #about > h3 {
+    margin-top: 28px;
+    font-size: 19px;
   }
   .award {
     gap: 15px;
@@ -1373,7 +1389,7 @@ dialog::backdrop {
     flex: 0 0 99px;
     font-size: 12px;
   }
-  #about p {
+  #about > p {
     font-size: 16px;
   }
   .contact {
@@ -1779,4 +1795,15 @@ main .visitor-slot {
   #research .section-head { gap: 6px; }
   .studio #research h2 { font-size: clamp(21px, 6vw, 26px); }
   #addresses { left: -7px; }
+}
+
+@media (max-width: 450px) {
+  .studio .social {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    column-gap: 32px;
+    row-gap: 9px;
+    font-size: 14px;
+  }
+  .studio .social .icon { width: 18px; }
 }

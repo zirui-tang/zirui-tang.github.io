@@ -2,24 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>About · Zirui Tang · 汤子瑞</title>
-    <meta
-      name="description"
-      content="Zirui Tang, PhD student at Shanghai Jiao Tong University. Research on agent memory, workspace environments and data agents."
-    />
-    <link rel="stylesheet" href="assets/fonts/brush.css" />
-    <link rel="preload" as="image" href="assets/world.png" />
-    <link rel="stylesheet" href="styles.css?v=4" />
-    <script defer src="papers.js"></script>
-    <script defer src="content.js?v=4"></script>
-    <script defer src="art.js"></script>
-    <script defer src="regions.js"></script>
-    <script defer src="visits.js?v=4"></script>
-    <script defer src="app.js?v=4"></script>
+    <title>About · Zirui Tang</title>
+    <link rel="canonical" href="https://zirui-tang.github.io/#about" />
+    <script>
+      const preview = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+      const lang = new URLSearchParams(location.search).get('lang') === 'zh' ? '?lang=zh' : '';
+      const section = ['#experience', '#education', '#honors'].includes(location.hash) ? location.hash : '#about';
+      location.replace((preview ? 'studio.html' : './') + lang + section);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=./#about"></noscript>
   </head>
-  <body class="studio" data-page="about">
-    <div id="site"></div>
-    <dialog id="detail"></dialog>
-  </body>
+  <body><a href="./#about">About Zirui Tang</a></body>
 </html>
