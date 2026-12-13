@@ -1726,26 +1726,20 @@ main .visitor-slot {
   max-width: 19em;
 }
 .feature-copy .more { margin-top: 23px; }
-.controls, .indicators {
+.indicators {
   display: flex;
   align-items: center;
-}
-.controls {
+  gap: 6px;
   margin-top: 13px;
-  gap: 4px;
 }
-.controls button {
+.indicators button {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  font-size: 14px;
+  border-radius: 3px;
 }
-.controls button:hover { background: #234ed90b; }
-.controls .rotation { font-size: 12px; }
-.indicators { margin-right: auto; gap: 6px; }
-.indicators button { width: 36px; border-radius: 3px; }
+.indicators button:hover { background: #234ed90b; }
 .indicators button::after {
   content: '';
   display: block;
@@ -1756,11 +1750,6 @@ main .visitor-slot {
 }
 .indicators button:hover::after, .indicators button[aria-pressed=true]::after {
   background: var(--accent);
-}
-.slide-count {
-  font: 12px Mono, monospace;
-  color: var(--muted);
-  padding-right: 9px;
 }
 #news { margin-top: 24px; }
 #news h2 { margin-bottom: 18px; }
@@ -1788,7 +1777,7 @@ main .visitor-slot {
   .studio .feature .project-name { margin: 6px 0 8px; font-size: 28px; }
   .studio .feature .question { max-width: none; min-height: 2.9em; }
   .feature-copy .more { font-size: 14px; margin-top: 9px; }
-  .controls { margin-top: 8px; }
+  .indicators { margin-top: 8px; }
   .indicators button { width: 28px; }
   #news article { display: block; }
   #news p { margin-top: 5px; }

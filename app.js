@@ -16,7 +16,6 @@ const glyphs = {
   mail: 'f0e0',
   down: 'f063',
   arrow: 'f061',
-  back: 'f060',
   up: 'f062',
   close: 'f00d',
   menu: 'f0c9',
@@ -152,7 +151,7 @@ function hero() {
 }
 let activeProject = 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let autoPlay = !reducedMotion.matches;
+const slideInterval = 5000;
 
 function selectedResearch() {
   const slides = projects.map((p, i) => `
@@ -171,13 +170,7 @@ function selectedResearch() {
     </div>
     <div class="slider">
       <div class="stage">${slides}</div>
-      <div class="controls">
-        <div class="indicators">${projects.map((p,i)=>`<button data-slide="${i}" aria-label="${p.name}"></button>`).join('')}</div>
-        <span class="slide-count" aria-live="off"></span>
-        <button data-step="-1" aria-label="${t('Previous project','上一个项目')}">${icon('back')}</button>
-        <button class="rotation"></button>
-        <button data-step="1" aria-label="${t('Next project','下一个项目')}">${icon('arrow')}</button>
-      </div>
+      <div class="indicators">${projects.map((p,i)=>`<button data-slide="${i}" aria-label="${p.name}"></button>`).join('')}</div>
     </div></section>`;
 }
 function mountSlider() {
@@ -185,29 +178,19 @@ function mountSlider() {
   const stage = slider.querySelector('.stage');
   const slides = [...stage.children];
   const dots = [...slider.querySelectorAll('[data-slide]')];
-  const rotation = slider.querySelector('.rotation');
-  const count = slider.querySelector('.slide-count');
-  let timer, hovered = false, startTouch, lastSwipe = -Infinity;
+  let timer, startTouch, lastSwipe = -Infinity;
   function schedule() {
     clearTimeout(timer);
-    if (autoPlay && !hovered && !document.hidden && !dialog.open && !startTouch) {
-      timer = setTimeout(() => {
-        if (!dialog.open && !document.hidden) move(1);
-        else schedule();
-      }, 7000);
-    }
+    if (document.hidden || dialog.open || startTouch) return;
+    timer = setTimeout(() => {
+      if (!dialog.open && !document.hidden) move(1);
+    }, slideInterval);
   }
   function refresh() {
     dots.forEach((btn,i) => btn.setAttribute('aria-pressed', i === activeProject));
-    count.textContent = '0' + (activeProject + 1) + ' / 0' + slides.length;
-    rotation.innerHTML = icon(autoPlay ? 'pause' : 'play');
-    const label = autoPlay ? t('Pause slideshow','暂停轮播') : t('Play slideshow','播放轮播');
-    rotation.setAttribute('aria-label', label);
-    rotation.title = label;
     schedule();
   }
-  function move(step, manual = false) {
-    if (manual) autoPlay = false;
+  function move(step) {
     const next = (activeProject + step + slides.length) % slides.length;
     if (next !== activeProject) {
       const from = slides[activeProject], to = slides[next];
@@ -228,21 +211,14 @@ function mountSlider() {
     }
     refresh();
   }
-  slider.onpointerenter = e => { if (e.pointerType === 'mouse') { hovered = true; schedule(); } };
-  slider.onpointerleave = () => { hovered = false; schedule(); };
-  slider.onfocusin = e => {
-    if (e.target.matches(':focus-visible') && e.target !== rotation) { autoPlay = false; refresh(); }
-  };
   slider.onkeydown = e => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
     const onSlide = stage.contains(e.target);
-    move(e.key === 'ArrowRight' ? 1 : -1, true);
+    move(e.key === 'ArrowRight' ? 1 : -1);
     if (onSlide) slides[activeProject].focus({preventScroll:true});
   };
-  dots.forEach((btn,i) => { btn.onclick = () => move(i-activeProject, true); });
-  slider.querySelectorAll('[data-step]').forEach(btn => { btn.onclick = () => move(+btn.dataset.step, true); });
-  rotation.onclick = () => { autoPlay = !autoPlay; refresh(); };
+  dots.forEach((btn,i) => { btn.onclick = () => move(i-activeProject); });
   stage.ontouchstart = e => { startTouch = e.touches[0]; schedule(); };
   stage.ontouchcancel = () => { startTouch = null; schedule(); };
   stage.ontouchend = e => {
@@ -252,7 +228,7 @@ function mountSlider() {
     startTouch = null;
     if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy)) {
       lastSwipe = performance.now();
-      move(dx < 0 ? 1 : -1, true);
+      move(dx < 0 ? 1 : -1);
     } else schedule();
   };
   stage.addEventListener('click', e => {
