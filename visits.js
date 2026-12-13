@@ -1,115 +1,107 @@
 const visits = (() => {
-  const local =
-    location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const storageKey = 'zt.studio.visits';
-  const endpoint = document.querySelector('meta[name="visitor-api"]')?.content ||
-    (location.hostname.endsWith('.github.io') ? '' : './api/visits');
-  const feed = !endpoint && location.hostname === 'zirui-tang.github.io';
-  const service = 'https://feed-pulse.com/api';
-  const pixel = 'd36fbbb0-7e1a-4437-b805-7ebee8c7f970';
-  let totals = [];
-  let views;
-  function map(rows) {
-    const dots = rows
-      .filter((row) => row.views && regionPoints[row.region])
-      .map((row) => {
-        const [x, y] = regionPoints[row.region];
-        const size = Math.min(4.6, 1.9 + Math.log2(1 + row.views) * 0.45);
-        return `<i style="left:${x / 12}%;top:${y / 5.6}%;width:${size}%"></i>`;
-      });
-    return `<span class="dots" aria-hidden="true"><img src="assets/world.png" alt="" width="1200" height="560">${dots.join('')}</span>`;
-  }
+  const local = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const endpoint = document.querySelector('meta[name="visitor-api"]')?.content;
+  const countable = !navigator.webdriver && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl;
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  let stats;
+
   function counters() {
-    return `<span class="counters"><span><b>${views.toLocaleString()}</b>${t('Page views', '页面浏览')}</span></span>`;
+    const metrics = stats.unique ? [
+      [t('Total visitors', '累计访客'), stats.visitors],
+      [t('Today’s visitors', '今日访客'), stats.today],
+      [t('Page views', '浏览次数'), stats.views],
+    ] : [[t('Page views', '浏览次数'), stats.views]];
+    return `<span class="visit-counts">${metrics.map(([label,n]) =>
+      `<span><span>${label}</span><b>${n.toLocaleString()}</b></span>`).join('')}</span>`;
   }
-  function render() {
-    if (views === undefined) return;
-    const html = `<button type="button" class="visitors" aria-haspopup="dialog">
-      <span class="map-title">${t('Visitor map', '访客地图')} <span>↗</span></span>
-      ${map(totals)}
-      ${counters()}
-      ${local ? `<span class="local">${t('This browser only', '仅本机浏览器')}</span>` : ''}
-    </button>`;
-    document.querySelectorAll('.visitor-slot').forEach((el) => {
-      el.innerHTML = html;
-      el.querySelector('button').onclick = () => {
-        detail();
-        dialog.showModal();
-        dialog.scrollTop = 0;
-        document.body.classList.add('reading');
-      };
-    });
+  function rows(limit) {
+    const regionName = new Intl.DisplayNames([lang ? 'zh-CN' : 'en'], {type:'region'});
+    return stats.countries.slice(0,limit).map(({region,n}) =>
+      `<span class="region-row"><span>${regionName.of(region)}</span><b>${n.toLocaleString()}</b></span>`
+    ).join('');
+  }
+  function heading() {
+    return stats.unique ? t('Visitors by region', '各地区访客') : t('Activity by region', '各地区访问次数');
   }
   function detail() {
-    const names = new Intl.DisplayNames([lang ? 'zh' : 'en'], { type: 'region' });
-    const breakdown = totals.filter(r => r.views > 0).sort((a,b) => b.views - a.views);
-    const title = local ? t('This browser only', '仅本机浏览器') : t('Site activity', '网站统计');
-    dialog.setAttribute('aria-labelledby', 'visitor-title');
-    dialog.innerHTML = `<button data-action="close" class="close" aria-label="${t('Close', '关闭')}">${icon('close')}</button>
-      <div class="note visit-note"><small>${title}</small>
-      <h2 id="visitor-title">${t('Visitor map', '访客地图')}</h2>
-      ${counters()}
-      ${map(totals)}
-      <p>${local ? t('Local preview only.', '仅限本地预览。') : t('Approximate activity by country or region. Repeat visits count.', '按国家或地区估算访问活动，重复访问也计入。')}</p>
-      <div class="countries">${breakdown.map(r => `<div><span>${names.of(r.region)}</span><b>${r.views.toLocaleString()}</b></div>`).join('')}</div>
-      ${feed ? `<p><a href="https://feed-pulse.com/" target="_blank" rel="noopener noreferrer">via FeedPulse ↗</a> · <a href="https://feed-pulse.com/privacy" target="_blank" rel="noopener noreferrer">${t('Privacy', '隐私说明')} ↗</a></p>` : ''}
+    const explanation = local
+      ? t('Local preview. Only this browser is counted.', '本地预览仅统计当前浏览器。')
+      : stats.unique
+        ? t('Each public IP counts once, grouped by its first observed region. Today starts at midnight in Shanghai. Shared networks and VPNs can affect these estimates.',
+            '每个公网 IP 只计一次，按首次访问时的地区归类。今日访客按北京时间零点重算。共享网络和 VPN 会影响估算。')
+        : t('Counts include repeat visits. Regions reflect approximate network locations.', '重复访问会计入次数，地区依据网络出口估算。');
+    dialog.setAttribute('aria-labelledby','visitor-title');
+    dialog.innerHTML = `<button data-action="close" class="close" aria-label="${t('Close','关闭')}">${icon('close')}</button>
+      <div class="note visit-note">
+        <h2 id="visitor-title">${t('Site traffic','访问统计')}</h2>
+        ${counters()}
+        <p>${explanation}</p>
+        ${stats.countries.length ? `<h3>${heading()}</h3>
+          <div class="countries" role="region" aria-label="${heading()}" tabindex="0">${rows()}</div>` : ''}
+        ${local || stats.unique ? '' : '<a class="stats-source" href="https://feed-pulse.com/privacy" target="_blank" rel="noopener noreferrer">FeedPulse ↗</a>'}
       </div>`;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    document.body.classList.add('reading');
   }
-  // GitHub Pages has no backend. Request only the counting pixel and public
-  // aggregates, without executing remote code or passing the incoming URL.
-  async function recordFeed() {
+  function render() {
+    if (!stats) return;
+    const html = `<button type="button" class="visitors" aria-haspopup="dialog">
+      <span class="map-title">${t('Site traffic', '访问统计')}<span>↗</span></span>
+      ${counters()}
+      ${stats.countries.length ? `<span class="region-label">${heading()}</span>${rows(3)}` : ''}
+      ${stats.countries.length > 3 ? `<span class="more-regions">${t('All regions', '全部地区')} (${stats.countries.length}) →</span>` : ''}
+      ${local ? `<span class="local">${t('This browser only','仅本机浏览器')}</span>` : ''}
+    </button>`;
+    document.querySelectorAll('.visitor-slot').forEach(el=>{
+      el.innerHTML = html;
+      el.querySelector('button').onclick = detail;
+    });
+  }
+  const options = { credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer' };
+  async function readUnique() {
+    const response = await fetch(endpoint, {
+      ...options, signal:AbortSignal.timeout(10000),
+      ...(countable ? {method:'POST', headers:{'X-Page-Event':'view'}, keepalive:true} : {}),
+    });
+    if (!response.ok) return;
+    const {views,visitors,today,countries} = await response.json();
+    if (![views,visitors,today].every(valid) || !Array.isArray(countries) || today > visitors || visitors > views) return;
+    return {unique:true,views,visitors,today,countries:countries.map(r=>({region:r.region,n:r.visitors}))};
+  }
+  async function readPageViews() {
     const host = location.hostname;
-    const path = location.pathname === '/publications.html' ? '/publications.html' : '/';
-    const params = new URLSearchParams({ host, path, title: document.title, ref: '' });
-    const options = { credentials: 'omit', cache: 'no-store' };
-    try {
-      if (navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
-        await fetch(`${service}/track-pixel/${pixel}?${params}`, {
-          ...options, mode: 'no-cors', referrerPolicy: 'origin', keepalive: true,
-          signal: AbortSignal.timeout(8000),
-        }).catch(() => {});
-      }
-      const response = await fetch(`${service}/public/site/${host}`, {
-        ...options, referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) return;
-      const { domain, pages, countries } = await response.json();
-      const valid = (row) => Number.isSafeInteger(row?.count) && row.count >= 0;
-      if (domain !== host || !Array.isArray(pages) || !Array.isArray(countries)) return;
-      const hits = (path) => pages.find((p) => valid(p) && p.value === path)?.count ?? 0;
-      views = hits('/') + hits('/publications.html');
-      totals = countries.filter(valid).map(({ country_code, count }) => ({
-        region: typeof country_code === 'string' && /^[A-Z]{2}$/.test(country_code) ? country_code : 'ZZ',
-        views: count,
-      }));
-      render();
-    } catch {
-      // A blocked or offline analytics service must never interfere with the site.
+    if (host !== 'zirui-tang.github.io') return;
+    const service = 'https://feed-pulse.com/api';
+    if (countable) {
+      const path = location.pathname === '/publications.html' ? '/publications.html' : '/';
+      const params = new URLSearchParams({host,path,title:document.title,ref:''});
+      await fetch(`${service}/track-pixel/d36fbbb0-7e1a-4437-b805-7ebee8c7f970?${params}`,{
+        ...options,mode:'no-cors',referrerPolicy:'origin',keepalive:true,signal:AbortSignal.timeout(8000)
+      }).catch(()=>{});
     }
+    const response = await fetch(`${service}/public/site/${host}`,{...options,signal:AbortSignal.timeout(10000)});
+    if (!response.ok) return;
+    const {domain,pages,countries} = await response.json();
+    if (domain !== host || !Array.isArray(pages) || !Array.isArray(countries)) return;
+    const views = pages.filter(p=>['/','/publications.html'].includes(p.value) && valid(p.count))
+      .reduce((sum,p)=>sum+p.count,0);
+    return {unique:false,views,countries:countries.map(r=>({region:r.country_code,n:r.count}))};
   }
   async function start() {
-    if (feed) return recordFeed();
-    if (local) {
-      views = 1;
-      try {
-        const previous = JSON.parse(localStorage.getItem(storageKey));
-        if (Number.isSafeInteger(previous?.views)) views += previous.views;
-        localStorage.setItem(storageKey, JSON.stringify({ views }));
-      } catch { /* Private browsing */ }
-    } else if (endpoint) {
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST', headers: { 'X-Page-Event': 'view' }, credentials: 'omit',
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!Array.isArray(data) || !data.every(r =>
-          /^[A-Z]{2}$/.test(r.region) && Number.isSafeInteger(r.views) && r.views >= 0)) return;
-        totals = data;
-        views = totals.reduce((sum, row) => sum + row.views, 0);
-      } catch { return; }
-    }
-    render();
+    try {
+      if (endpoint) stats = await readUnique();
+      else if (local) {
+        const key='zt.studio.visits';
+        const previous = JSON.parse(localStorage.getItem(key));
+        stats = {views: (valid(previous?.views) ? previous.views : 0) + 1, countries:[]};
+        localStorage.setItem(key,JSON.stringify({views:stats.views}));
+      } else stats = await readPageViews();
+      if (!stats) return;
+      stats.countries = stats.countries.filter(r=>valid(r.n) && r.n > 0 && typeof r.region === 'string' && /^[A-Z]{2}$/.test(r.region))
+        .sort((a,b)=>b.n-a.n);
+      render();
+    } catch { /* The homepage remains usable if analytics is unavailable. */ }
   }
-  return { start, render };
+  return {start,render};
 })();

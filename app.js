@@ -338,7 +338,7 @@ function about() {
     <h3 id="education">${t('Education', '教育背景')}</h3>${rows.slice(3).join('')}
     <h3 id="honors">${t('Honors', '荣誉奖项')}</h3>
     ${honors.map((h) => `<div class="award"><time>${h[0]}</time> ${h[1 + lang]}</div>`).join('')}
-    <h3>${t('Beyond research', '研究之外')}</h3>
+    <h3 id="beyond">${t('Beyond research', '研究之外')}</h3>
     <p>${t('I’m from Changzhou, Jiangsu. Away from my desk, I enjoy badminton, books, instrumental music, and long, occasionally idealistic conversations about how the world could be a little better.', '我来自江苏常州。工作之余，喜欢打羽毛球、看书、听纯音乐，也喜欢聊一些带着理想主义色彩的大问题，比如世界怎样才能变得更好一点。')}</p>
     </section>`;
 }
@@ -346,13 +346,105 @@ function footer() {
   return `${theme === 'studio' ? '<div class="visitor-slot"></div>' : ''}
     <footer>© 2026 Zirui Tang <a href="#home">${t('Back to top', '回到顶部')} ↑</a></footer>`;
 }
+const indexSections = [
+  ['home', 'Home', '首页'],
+  ['research', 'Research', '研究'],
+  ['news', 'News', '近况'],
+  ['about', 'About', '关于我'],
+  ['experience', 'Experience', '实习经历'],
+  ['education', 'Education', '教育背景'],
+  ['honors', 'Honors', '荣誉奖项'],
+  ['beyond', 'Beyond research', '研究之外'],
+];
+const wideIndex = matchMedia('(min-width: 1240px)');
+let indexExpanded = wideIndex.matches;
+let cancelIndex;
+function pageIndex() {
+  return `<div class="page-index" role="navigation" aria-label="${t('On this page','本页目录')}">
+    <button class="index-toggle" aria-expanded="${indexExpanded}" aria-controls="index-links">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 5h1m0 5H3m0 5h1M8 5h9M8 10h6M8 15h9"/>
+      </svg><span>${t('Index','目录')}</span><i aria-hidden="true"></i>
+    </button>
+    <div id="index-links">${indexSections.map(([id,en,zh],i) =>
+      `<a href="#${id}" class="${i>3?'child':''}">${t(en,zh)}</a>`).join('')}
+    </div></div>`;
+}
+function mountIndex() {
+  const box = site.querySelector('.page-index');
+  const toggle = box.querySelector('button');
+  const list = box.querySelector('#index-links');
+  const items = [...list.querySelectorAll('a')].map(link=>({link, section:document.querySelector(link.hash)}));
+  let frame, selected;
+  function update() {
+    frame = null;
+    const bottom = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+    const top = Math.min(155, Math.max(96,innerHeight*.18));
+    const near = items.filter(({section})=>section.getBoundingClientRect().top <= top).at(-1);
+    const target = items.find(({link})=>link.hash === location.hash);
+    const current = bottom ? (target && target.section.getBoundingClientRect().top >= 78 ? target : items.at(-1)) : near || items[0];
+    if (selected === current) return;
+    selected = current;
+    for (const {link} of items) {
+      if (link === current.link) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+    box.classList.toggle('in-about', current.link.classList.contains('child'));
+    if (!list.hidden) {
+      const y = current.link.offsetTop;
+      if (y < list.scrollTop || y + current.link.offsetHeight > list.scrollTop + list.clientHeight)
+        list.scrollTop = Math.max(0, y - list.clientHeight/2);
+    }
+  }
+  function queue() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+  function expand(open) {
+    indexExpanded = open;
+    toggle.setAttribute('aria-expanded', open);
+    toggle.title = open ? t('Collapse index','收起目录') : t('Expand index','展开目录');
+    toggle.setAttribute('aria-label',toggle.title);
+    list.hidden = !open;
+    selected = null;
+    queue();
+  }
+  toggle.onclick = () => expand(!indexExpanded);
+  list.onclick = e => { if (e.target.closest('a') && !wideIndex.matches) expand(false); };
+  function dismiss(e) {
+    if (!indexExpanded) return;
+    if (e.type === 'keydown') {
+      if (e.key === 'Escape' && !dialog.open && (box.contains(document.activeElement) || !wideIndex.matches)) {
+        expand(false);
+        toggle.focus({preventScroll:true});
+      }
+    } else if (!wideIndex.matches && !box.contains(e.target)) expand(false);
+  }
+  const resize = () => expand(wideIndex.matches);
+  const listeners = [[window,'scroll',queue],[window,'resize',queue],[window,'hashchange',queue],
+    [wideIndex,'change',resize],[document,'keydown',dismiss],[document,'pointerdown',dismiss]];
+  listeners.forEach(([el,type,fn])=>el.addEventListener(type,fn));
+  const observer = new ResizeObserver(queue);
+  observer.observe(site.querySelector('main'));
+  expand(indexExpanded);
+  return () => {
+    if (frame) cancelAnimationFrame(frame);
+    observer.disconnect();
+    listeners.forEach(([el,type,fn])=>el.removeEventListener(type,fn));
+  };
+}
+
 function openProject(i) {
   const p = projects[i];
   const art = theme === 'ink' ? `<img class="cover" alt="" src="assets/scene${i}.webp">` : '';
   dialog.innerHTML = `<button data-action="close" class="close" aria-label="${t('Close', '关闭')}">${icon('close')}</button>${art}
-    <div class="note"><small>${p.field[lang]}</small><h2 id="note-title">${p.name}</h2><h3>${p.question[lang]}</h3><p>${p.intro[lang]}</p>
-    <h4>${t('Approach', '方法')}</h4><p>${p.method[lang]}</p>
-    <h4>${t('Findings', '发现')}</h4><p>${p.result[lang]}</p>
+    <div class="note project-note">
+      <small>${p.field[lang]}</small>
+      <h2 id="note-title">${p.name}</h2>
+      <h3>${p.question[lang]}</h3>
+      ${p.notes.map((row,k) => `<section class="note-section">
+        <h4><span aria-hidden="true">0${k+1}</span>${row[lang]}</h4>
+        <p>${row[2+lang]}</p>
+      </section>`).join('')}
     <div class="authors">${authorList(papers[p.paper])}</div>
     <div class="actions">${i === 0 ? t('Public release forthcoming', '即将公开') : paperActions(p.paper)}</div></div>`;
   dialog.setAttribute('aria-labelledby', 'note-title');
@@ -364,6 +456,7 @@ function render() {
   if (cancelArt) cancelArt();
   document.documentElement.lang = t('en', 'zh-CN');
   if (cancelEmail) cancelEmail();
+  if (cancelIndex) cancelIndex();
   const content = (theme !== 'studio' ? research() + paperSection() + about()
     : page === 'publications' ? paperSection()
     : research() + news() + about()) + footer();
@@ -372,7 +465,7 @@ function render() {
     <p>${t('My recent work at ByteDance explores how agents use the history of a team’s decisions. Previously, I worked on document understanding at Shanghai AI Laboratory and post-training at ModelBest.', '我在字节跳动研究如何让智能体利用团队的历史决策。此前在上海人工智能实验室参与文档理解研究，在面壁智能参与模型后训练。')}</p></div>`;
   const body =
     theme === 'studio'
-      ? `<div class="wrap columns">${hero()}<main>${page === 'home' ? intro : ''}${content}</main></div>`
+      ? `<div class="wrap columns">${hero()}<main>${page === 'home' ? intro : ''}${content}</main>${page === 'home' ? pageIndex() : ''}</div>`
       : `${hero()}<main class="wrap">${content}</main>`;
   site.innerHTML = '<div id="home"></div>' + header() + body;
   const input = site.querySelector('input');
@@ -386,7 +479,10 @@ function render() {
     });
     updateResults();
   }
-  if (theme === 'studio' && page === 'home') cancelArt = mountSlider();
+  if (theme === 'studio' && page === 'home') {
+    cancelArt = mountSlider();
+    cancelIndex = mountIndex();
+  }
   if (theme === 'atlas') cancelArt = mountGlobe();
   if (theme === 'studio') {
     document.querySelectorAll('[data-print]').forEach(drawPrint);
@@ -464,7 +560,7 @@ document.addEventListener('click', (event) => {
       copyMail(b);
       break;
     case 'lang': {
-      const target = site.querySelector('.current')?.hash;
+      const target = site.querySelector('#index-links [aria-current], header nav a.current:not([href="#home"])')?.hash;
       lang = 1 - lang;
       if (location.protocol !== 'file:') {
         const url = new URL(location.href);
