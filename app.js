@@ -6,7 +6,8 @@ let lang = params.get('lang') === 'zh' ? 1 : 0;
 let group = -1;
 let query = '';
 let expanded = false;
-let cancelArt;
+let cancelArt, cancelEmail;
+const page = document.body.dataset.page || 'home';
 const t = (en, zh) => (lang ? zh : en);
 const glyphs = {
   github: 'f09b',
@@ -14,6 +15,7 @@ const glyphs = {
   mail: 'f0e0',
   down: 'f063',
   arrow: 'f061',
+  back: 'f060',
   up: 'f062',
   close: 'f00d',
   menu: 'f0c9',
@@ -47,20 +49,71 @@ function out(url, title, cls = '') {
 }
 function social() {
   return `<div class="social">
-    <a href="mailto:${links.mail}">${icon('mail')}${t('Email', '邮箱')}</a>
+    ${emailMenu()}
     ${out(links.scholar, icon('scholar') + 'Google Scholar')}
     ${out(links.github, icon('github') + 'GitHub')}
   </div>`;
+}
+function emailMenu() {
+  const addresses = [[t('Personal','个人邮箱'),links.mail],[t('Academic · SJTU','学术邮箱 · 上海交通大学'),links.academic]];
+  return `<div class="mail-menu">
+    <button class="email" aria-controls="addresses" aria-expanded="false">${icon('mail')}${t('Email', '邮箱')}</button>
+    <div id="addresses" hidden>
+      <div class="mail-card">${addresses.map(([type,address])=>`
+        <div class="mail-row"><div><small>${type}</small><a href="mailto:${address}">${address}</a></div>
+          <button data-action="copy" data-mail="${address}" aria-label="${t('Copy', '复制')} ${address}" title="${t('Copy address','复制地址')}">${icon('copy')}</button>
+        </div>`).join('')}<span role="status"></span></div>
+    </div></div>`;
+}
+function mountEmail() {
+  const box = site.querySelector('.mail-menu');
+  const trigger = box.querySelector('.email');
+  const panel = box.querySelector('#addresses');
+  let delay, pinned = false;
+  function show(open) {
+    clearTimeout(delay);
+    panel.hidden = !open;
+    trigger.setAttribute('aria-expanded', open);
+    if (!open) pinned = false;
+  }
+  box.onpointerenter = e => { if (e.pointerType === 'mouse') show(true); };
+  box.onpointerleave = () => {
+    if (!pinned && !panel.contains(document.activeElement)) delay = setTimeout(() => show(false),180);
+  };
+  trigger.onfocus = () => { if (trigger.matches(':focus-visible')) show(true); };
+  trigger.onclick = () => { pinned = !pinned; show(pinned); };
+  box.onfocusout = e => { if (!box.contains(e.relatedTarget)) show(false); };
+  box.onkeydown = e => {
+    if (e.key === 'Escape') { trigger.focus(); show(false); }
+  };
+  const dismiss = e => {
+    if (!box.contains(e.target) && (e.type === 'pointerdown' || e.key === 'Escape')) show(false);
+  };
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('keydown', dismiss);
+  return () => {
+    clearTimeout(delay);
+    document.removeEventListener('pointerdown', dismiss);
+    document.removeEventListener('keydown', dismiss);
+  };
+}
+function pageLink(key) {
+  const localPreview = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const prefix = key === 'home' ? (localPreview ? 'studio.html' : './') : key + '.html';
+  return prefix + (lang ? '?lang=zh' : '');
 }
 function nav() {
   const items = [
     ['home', 'Home', '首页'],
     ['research', 'Research', '研究'],
-    ['papers', 'Publications', '论文'],
-    ['experience', 'Experience', '经历'],
-    ['about', 'About', '关于我'],
+    ...(theme === 'studio' ? [['news', 'News', '近况'], ['publications', 'Publications', '论文'], ['about','About','关于我']] :
+      [['papers', 'Publications', '论文'], ['experience', 'Experience', '经历'], ['about', 'About', '关于我']]),
   ];
-  return `<nav aria-label="${t('Sections', '章节')}">${items.map(([id, en, cn]) => `<a href="#${id}">${t(en, cn)}</a>`).join('')}</nav>`;
+  return `<nav aria-label="${t('Sections', '章节')}">${items.map(([id, en, cn]) => {
+    const separate = theme === 'studio' && ['publications','about'].includes(id);
+    const href = separate ? pageLink(id) : (page === 'home' ? '' : pageLink('home')) + '#' + id;
+    return `<a href="${href}" data-nav="${id}">${t(en,cn)}</a>`;
+  }).join('')}</nav>`;
 }
 function tools() {
   return `<div class="tools"><button class="lang" data-action="lang" aria-label="${t('切换为中文', 'Switch to English')}">${t('中文', 'EN')}</button>
@@ -70,7 +123,7 @@ function header() {
   let logo =
     theme === 'ink' ? '<b class="stamp">子瑞</b> Zirui Tang' : '<b class="spark">✳</b> Z. Tang';
   if (theme === 'studio') logo = '<b class="cube">ZT</b>';
-  return `<header><div class="wrap bar"><a href="#home" class="logo">${logo}</a>${nav()}${tools()}</div></header>`;
+  return `<header><div class="wrap bar"><a href="${page === 'home' ? '#home' : pageLink('home')}" class="logo" aria-label="Zirui Tang">${logo}</a>${nav()}${tools()}</div></header>`;
 }
 function hero() {
   const name = `<h1>${t('Zirui Tang', '汤子瑞')}<span class="signature">${t('汤子瑞', 'Zirui Tang')}</span></h1>`;
@@ -97,7 +150,137 @@ function hero() {
     <div class="visitor-slot"></div>
   </aside>`;
 }
+let activeProject = 0;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let autoPlay = !reducedMotion.matches;
+
+function selectedResearch() {
+  const slides = projects.map((p, i) => `
+    <button class="project feature" data-project="${i}" ${activeProject === i ? '' : 'hidden'}>
+      <span class="print"><canvas data-print="${i}" aria-hidden="true"></canvas></span>
+      <span class="feature-copy">
+        <span class="field">${p.field[lang]}</span>
+        <span class="project-name">${p.name}</span>
+        <span class="question">${p.question[lang]}</span>
+        <span class="more">${t('Research notes', '研究笔记')} ↗</span>
+      </span>
+    </button>`).join('');
+  return `<section id="research" class="block" aria-roledescription="${t('carousel','轮播')}" aria-labelledby="selected-title">
+    <div class="section-head"><h2 id="selected-title">${t('Selected Research','代表研究')}</h2>
+      <a class="more" href="${pageLink('publications')}">${t('All publications','全部论文')} ${icon('arrow')}</a>
+    </div>
+    <div class="slider">
+      <div class="stage">${slides}</div>
+      <div class="controls">
+        <div class="indicators">${projects.map((p,i)=>`<button data-slide="${i}" aria-label="${p.name}"></button>`).join('')}</div>
+        <span class="slide-count" aria-live="off"></span>
+        <button data-step="-1" aria-label="${t('Previous project','上一个项目')}">${icon('back')}</button>
+        <button class="rotation"></button>
+        <button data-step="1" aria-label="${t('Next project','下一个项目')}">${icon('arrow')}</button>
+      </div>
+    </div></section>`;
+}
+function mountSlider() {
+  const slider = site.querySelector('.slider');
+  const stage = slider.querySelector('.stage');
+  const slides = [...stage.children];
+  const dots = [...slider.querySelectorAll('[data-slide]')];
+  const rotation = slider.querySelector('.rotation');
+  const count = slider.querySelector('.slide-count');
+  let timer, hovered = false, startTouch, lastSwipe = -Infinity;
+  function schedule() {
+    clearTimeout(timer);
+    if (autoPlay && !hovered && !document.hidden && !dialog.open && !startTouch) {
+      timer = setTimeout(() => {
+        if (!dialog.open && !document.hidden) move(1);
+        else schedule();
+      }, 7000);
+    }
+  }
+  function refresh() {
+    dots.forEach((btn,i) => btn.setAttribute('aria-pressed', i === activeProject));
+    count.textContent = '0' + (activeProject + 1) + ' / 0' + slides.length;
+    rotation.innerHTML = icon(autoPlay ? 'pause' : 'play');
+    const label = autoPlay ? t('Pause slideshow','暂停轮播') : t('Play slideshow','播放轮播');
+    rotation.setAttribute('aria-label', label);
+    rotation.title = label;
+    schedule();
+  }
+  function move(step, manual = false) {
+    if (manual) autoPlay = false;
+    const next = (activeProject + step + slides.length) % slides.length;
+    if (next !== activeProject) {
+      const from = slides[activeProject], to = slides[next];
+      activeProject = next;
+      slides.forEach(slide => {
+        slide.getAnimations().forEach(a => a.cancel());
+        slide.hidden = slide !== to;
+        slide.inert = slide !== to;
+      });
+      if (!reducedMotion.matches) {
+        const shift = Math.sign(step) * 100;
+        const timing = { duration: 480, easing: 'cubic-bezier(.22,.68,.24,1)' };
+        from.hidden = false;
+        from.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-shift}%)` }],timing)
+          .onfinish = () => { if (from.inert) from.hidden = true; };
+        to.animate([{ transform: `translateX(${shift}%)` }, { transform: 'translateX(0)' }],timing);
+      }
+    }
+    refresh();
+  }
+  slider.onpointerenter = e => { if (e.pointerType === 'mouse') { hovered = true; schedule(); } };
+  slider.onpointerleave = () => { hovered = false; schedule(); };
+  slider.onfocusin = e => {
+    if (e.target.matches(':focus-visible') && e.target !== rotation) { autoPlay = false; refresh(); }
+  };
+  slider.onkeydown = e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const onSlide = stage.contains(e.target);
+    move(e.key === 'ArrowRight' ? 1 : -1, true);
+    if (onSlide) slides[activeProject].focus({preventScroll:true});
+  };
+  dots.forEach((btn,i) => { btn.onclick = () => move(i-activeProject, true); });
+  slider.querySelectorAll('[data-step]').forEach(btn => { btn.onclick = () => move(+btn.dataset.step, true); });
+  rotation.onclick = () => { autoPlay = !autoPlay; refresh(); };
+  stage.ontouchstart = e => { startTouch = e.touches[0]; schedule(); };
+  stage.ontouchcancel = () => { startTouch = null; schedule(); };
+  stage.ontouchend = e => {
+    if (!startTouch) return;
+    const dx = e.changedTouches[0].clientX - startTouch.clientX;
+    const dy = e.changedTouches[0].clientY - startTouch.clientY;
+    startTouch = null;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy)) {
+      lastSwipe = performance.now();
+      move(dx < 0 ? 1 : -1, true);
+    } else schedule();
+  };
+  stage.addEventListener('click', e => {
+    if (performance.now() - lastSwipe < 350) e.stopPropagation();
+  }, true);
+  document.addEventListener('visibilitychange', schedule);
+  dialog.addEventListener('close', schedule);
+  refresh();
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', schedule);
+    dialog.removeEventListener('close', schedule);
+  };
+}
+
+function news() {
+  const rows = [
+    ['2026-12', 'Dec 2026', 3, 'HybridSpec-CUA', 'We study how the ability to undo an action can help computer-use agents plan ahead.', '我们研究智能体如何根据操作能否撤销，判断哪些步骤可以提前执行。'],
+    ['2026-10', 'Oct 2026', 6, 'CRAFT', 'Our new preprint looks at how agents fill spreadsheets while preserving the original template.', '我们研究如何让智能体在填写电子表格时保留原有模板。'],
+    ['2026-09', 'Sep 2026', 2, 'Breaking the Environment Wall', 'We study how to build work environments that evolve as agents use them.', '我们研究怎样构建随智能体使用而不断演化的工作环境。'],
+    ['2026-05', 'May 2026', 1, 'Workspace-Bench 1.0', 'We introduced a benchmark that asks agents to find the files they need in a complete workspace.', '我们提出工作空间评测基准，让智能体在完整的工作环境中自主寻找所需文件。'],
+  ];
+  return `<section class="block" id="news"><h2>${t('News','近况')}</h2>
+    ${rows.map(([date, month, id, name, en, zh]) => `<article><time datetime="${date}">${lang ? date.replace('-','.') : month}</time><p>${out(papers[id].url, name + ' ↗')} ${t(en,zh)}</p></article>`).join('')}
+  </section>`;
+}
 function research() {
+  if (theme === 'studio') return selectedResearch();
   const title = t('Selected research', '代表研究');
   const link = `<a href="#papers" class="more">${t('All publications', '全部论文')} ${icon('arrow')}</a>`;
   const cards = projects
@@ -107,8 +290,6 @@ function research() {
       let inner = `<div class="scene"><img src="assets/scene${i}.webp" alt=""></div>${heading}${description}`;
       if (theme === 'atlas')
         inner = `<span class="field">${p.field[lang]}</span>${heading}${description}<span class="open">↗</span>`;
-      if (theme === 'studio')
-        inner = `<div class="print"><canvas data-print="${i}"></canvas><span>↗</span></div>${heading}${description}`;
       return `<button class="project" data-project="${i}">${inner}</button>`;
     })
     .join('');
@@ -147,7 +328,7 @@ function updateResults() {
           .includes(query.trim().toLowerCase())
       );
     });
-  const limit = expanded ? matches.length : 5;
+  const limit = expanded || page === 'publications' ? matches.length : 5;
   const entries = matches
     .slice(0, limit)
     .map((i) => {
@@ -162,7 +343,7 @@ function updateResults() {
     })
     .join('');
   const more =
-    matches.length > 5
+    page !== 'publications' && matches.length > 5
       ? `<button data-action="expand" class="expand">${expanded ? t('Show fewer', '收起') : t('Show all ' + matches.length + ' papers', '展开全部 ' + matches.length + ' 篇')} ${icon(expanded ? 'up' : 'down')}</button>`
       : '';
   document.querySelector('#results').innerHTML = entries
@@ -184,8 +365,10 @@ function about() {
   return `<section id="about" class="block">
     <h2>${t('Beyond research', '研究之外')}</h2>
     <p>${t('I’m from Changzhou, Jiangsu. Away from my desk, I enjoy badminton, books, instrumental music, and long, occasionally idealistic conversations about how the world could be a little better.', '我来自江苏常州。工作之余，喜欢打羽毛球、看书、听纯音乐，也喜欢聊一些带着理想主义色彩的大问题，比如世界怎样才能变得更好一点。')}</p>
-    <div class="contact"><a href="mailto:${links.mail}"><span>${links.mail}</span> ↗</a><button data-action="copy" aria-label="${t('Copy email', '复制邮箱')}" title="${t('Copy email', '复制邮箱')}">${icon('copy')}</button><span role="status"></span></div>
-    </section>${theme === 'studio' ? '<div class="visitor-slot"></div>' : ''}
+    </section>`;
+}
+function footer() {
+  return `${theme === 'studio' ? '<div class="visitor-slot"></div>' : ''}
     <footer>© 2026 Zirui Tang <a href="#home">${t('Back to top', '回到顶部')} ↑</a></footer>`;
 }
 function openProject(i) {
@@ -205,23 +388,31 @@ function openProject(i) {
 function render() {
   if (cancelArt) cancelArt();
   document.documentElement.lang = t('en', 'zh-CN');
-  const content = research() + paperSection() + experience() + about();
+  if (cancelEmail) cancelEmail();
+  const content = (theme !== 'studio' ? research() + paperSection() + experience() + about()
+    : page === 'publications' ? paperSection()
+    : page === 'about' ? experience() + about()
+    : research() + news()) + footer();
   const intro = `<div class="intro"><h2>${t('Hi, I’m Zirui.', '你好，我是子瑞。')}</h2>
     <p>${t('I study <em>agent memory</em> and <em>data agents</em>. I’m curious about a simple question: what should an AI remember today to do better work tomorrow?', '我研究<em>智能体记忆</em>与<em>数据智能体</em>。我想弄清楚一个简单的问题，AI 今天应该记住什么，才能做好明天的工作？')}</p>
     <p>${t('My recent work at ByteDance explores how agents use the history of a team’s decisions. Previously, I worked on document understanding at Shanghai AI Laboratory and post-training at ModelBest.', '我在字节跳动研究如何让智能体利用团队的历史决策。此前在上海人工智能实验室参与文档理解研究，在面壁智能参与模型后训练。')}</p></div>`;
   const body =
     theme === 'studio'
-      ? `<div class="wrap columns">${hero()}<main>${intro}${content}</main></div>`
+      ? `<div class="wrap columns">${hero()}<main>${page === 'home' ? intro : ''}${content}</main></div>`
       : `${hero()}<main class="wrap">${content}</main>`;
   site.innerHTML = '<div id="home"></div>' + header() + body;
   const input = site.querySelector('input');
-  input.value = query;
-  input.addEventListener('input', () => {
-    query = input.value;
-    expanded = false;
+  cancelEmail = mountEmail();
+  if (input) {
+    input.value = query;
+    input.addEventListener('input', () => {
+      query = input.value;
+      expanded = false;
+      updateResults();
+    });
     updateResults();
-  });
-  updateResults();
+  }
+  if (theme === 'studio' && page === 'home') cancelArt = mountSlider();
   if (theme === 'atlas') cancelArt = mountGlobe();
   if (theme === 'studio') {
     document.querySelectorAll('[data-print]').forEach(drawPrint);
@@ -231,11 +422,21 @@ function render() {
 }
 function markSection() {
   const targets = Array.from(document.querySelectorAll('nav a'));
-  const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 5;
-  const active = end
-    ? targets.at(-1)
-    : targets.filter((a) => document.querySelector(a.hash).getBoundingClientRect().top <= 130).at(-1);
-  targets.forEach((a) => a.classList.toggle('current', a === active));
+  let active = page;
+  if (page === 'home') {
+    const sections = targets.filter(link => link.hash && document.querySelector(link.hash));
+    const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 5;
+    const atResearch = location.hash === '#research' && document.querySelector('#research')?.getBoundingClientRect().top >= 80;
+    const current = bottom && scrollY > 0 ? (atResearch ? sections.find(link => link.hash === '#research') : sections.at(-1))
+      : sections.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 130).at(-1);
+    active = current?.dataset.nav || page;
+  }
+  targets.forEach(link => {
+    const current = link.dataset.nav === active;
+    link.classList.toggle('current', current);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 }
 function menu(open) {
   site.querySelector('header').classList.toggle('open', open);
@@ -250,14 +451,16 @@ function filter(i) {
   updateResults();
 }
 async function copyMail(b) {
+  const status = b.closest('.mail-card').querySelector('[role=status]');
   try {
-    await navigator.clipboard.writeText(links.mail);
-    b.nextElementSibling.textContent = t('Copied', '已复制');
+    await navigator.clipboard.writeText(b.dataset.mail);
+    status.textContent = t('Copied', '已复制');
+    b.innerHTML = '✓';
   } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(b.previousElementSibling.firstElementChild);
-    b.nextElementSibling.textContent = t('Email selected', '已选中邮箱');
+    window.getSelection().selectAllChildren(b.parentElement.querySelector('a'));
+    status.textContent = t('Address selected', '已选中邮箱');
   }
+  setTimeout(() => { status.textContent = ''; b.innerHTML = icon('copy'); },1500);
 }
 document.addEventListener('click', (event) => {
   if (event.target === dialog) {
@@ -288,8 +491,14 @@ document.addEventListener('click', (event) => {
     case 'lang': {
       const target = site.querySelector('.current')?.hash;
       lang = 1 - lang;
+      if (location.protocol !== 'file:') {
+        const url = new URL(location.href);
+        if (lang) url.searchParams.set('lang', 'zh');
+        else url.searchParams.delete('lang');
+        history.replaceState(null, '', url);
+      }
       render();
-      if (target) document.querySelector(target).scrollIntoView({ behavior: 'instant' });
+      if (target && target !== '#home') document.querySelector(target).scrollIntoView({ behavior: 'instant' });
       break;
     }
     case 'reset':
@@ -308,6 +517,7 @@ dialog.addEventListener('close', () => document.body.classList.remove('reading')
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') menu(false);
 });
+window.addEventListener('hashchange', markSection);
 window.addEventListener('scroll', markSection, { passive: true });
 render();
 if (theme === 'studio') visits.start();

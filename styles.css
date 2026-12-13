@@ -1602,3 +1602,181 @@ main .visitor-slot {
     gap: 28px;
   }
 }
+
+/* Two-address contact popover */
+.mail-menu {
+  position: relative;
+  z-index: 4;
+}
+.email {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.email[aria-expanded=true] {
+  color: var(--accent);
+}
+#addresses {
+  position: absolute;
+  inset: 100% auto auto -10px;
+  padding-top: 8px;
+  width: min(308px, 92vw);
+}
+.mail-card {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px 16px;
+  box-shadow: 0 10px 40px #111b401c, 0 2px 6px #111b4008;
+}
+.mail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 0;
+}
+.mail-row + .mail-row { border-top: 1px solid var(--line); }
+.mail-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.mail-row a {
+  font-size: 14px;
+  font-weight: 580;
+  overflow-wrap: anywhere;
+}
+.mail-row button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  border-radius: 6px;
+}
+.mail-row button:hover { background: #234ed914; }
+.mail-card [role=status]:not(:empty) {
+  display: block;
+  color: var(--accent);
+  font-size: 12px;
+  padding-bottom: 8px;
+}
+.studio .visitors { margin-top: 2px; }
+.studio[data-page] main > .block:first-child { padding-top: 0; margin: 0; border: 0; }
+
+/* Selected Research */
+.stage {
+  display: grid;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 10px;
+  touch-action: pan-y pinch-zoom;
+}
+.feature:not([hidden]) {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: 56% 1fr;
+  align-items: center;
+  gap: 5%;
+  width: 100%;
+  background: var(--bg);
+}
+.feature:focus-visible { outline-offset: -3px; border-radius: 10px; }
+.feature .print {
+  display: block;
+  width: 100%;
+  aspect-ratio: 800/510;
+}
+.feature .print canvas { height: 100%; }
+.feature-copy { display: block; padding-right: 8px; }
+.feature .field {
+  font: 500 12px Mono, monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--secondary);
+}
+.studio .feature .project-name {
+  font-size: clamp(23px, 2.45vw, 36px);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.studio .feature .question {
+  font-size: clamp(16px, 1.35vw, 19px);
+  letter-spacing: -.015em;
+  line-height: 1.45;
+  max-width: 19em;
+}
+.feature-copy .more { margin-top: 23px; }
+.controls, .indicators {
+  display: flex;
+  align-items: center;
+}
+.controls {
+  margin-top: 13px;
+  gap: 4px;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.controls button:hover { background: #234ed90b; }
+.controls .rotation { font-size: 12px; }
+.indicators { margin-right: auto; gap: 6px; }
+.indicators button { width: 36px; border-radius: 3px; }
+.indicators button::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+}
+.indicators button:hover::after, .indicators button[aria-pressed=true]::after {
+  background: var(--accent);
+}
+.slide-count {
+  font: 12px Mono, monospace;
+  color: var(--muted);
+  padding-right: 9px;
+}
+#news { margin-top: 24px; }
+#news h2 { margin-bottom: 18px; }
+#news article {
+  display: grid;
+  grid-template-columns: 94px 1fr;
+  gap: 14px;
+  padding: 15px 0;
+  align-items: baseline;
+}
+#news article + article { border-top: 1px solid var(--line); }
+#news p { color: var(--muted); }
+#news a { color: var(--accent); font-weight: 620; margin-right: 4px; }
+#news a:hover, .mail-row a:hover { text-decoration: underline; }
+@media (max-width: 680px) {
+  .feature:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 15px;
+  }
+  .feature .print { aspect-ratio: 1.68; }
+  .feature-copy { padding: 0; }
+  .studio .feature .project-name { margin: 6px 0 8px; font-size: 28px; }
+  .studio .feature .question { max-width: none; min-height: 2.9em; }
+  .feature-copy .more { font-size: 14px; margin-top: 9px; }
+  .controls { margin-top: 8px; }
+  .indicators button { width: 28px; }
+  #news article { display: block; }
+  #news p { margin-top: 5px; }
+  #research .section-head { gap: 6px; }
+  .studio #research h2 { font-size: clamp(21px, 6vw, 26px); }
+  #addresses { left: -7px; }
+}
