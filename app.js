@@ -91,7 +91,7 @@ function hero() {
       ${projects.map((p, i) => `<button class="node node${i}" data-project="${i}"><i></i>${p.name} ↗</button>`).join('')}
       <button class="motion" data-action="motion" aria-label="${t('Pause motion', '暂停动画')}">${icon('pause')}</button>
     </div></section>`;
-  return `<aside><img class="portrait" src="assets/zirui.webp" alt="Zirui Tang">
+  return `<aside><span class="portrait"><img src="assets/avatar-santa.jpg" alt="Zirui Tang" width="940" height="940"></span>
     ${name}<div class="role">${t('PhD student','计算机科学与技术博士研究生')}<br>${school}</div>
     <span class="location">${icon('pin')}${t('Shanghai, China', '中国上海')}</span>
     ${social()}${out(links.cv, t('Curriculum vitae ↗', '个人简历 ↗'), 'full-cv')}

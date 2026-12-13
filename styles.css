@@ -917,25 +917,17 @@ dialog::backdrop {
   position: relative;
 }
 .portrait {
+  display: block;
   width: var(--avatar);
   height: var(--avatar);
-  object-fit: cover;
-  object-position: 50% 14%;
+  overflow: hidden;
   border-radius: 50%;
 }
-.portrait[src='assets/zirui.webp'] {
-  filter: grayscale(100%);
-  mix-blend-mode: multiply;
-}
-.studio aside:before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  width: var(--avatar);
-  height: var(--avatar);
-  background: #dde5fa;
-  border-radius: 50%;
-  z-index: -1;
+.portrait img {
+  width: 148%;
+  max-width: none;
+  height: auto;
+  transform: translate(-15%, -14%);
 }
 .studio h1 {
   font-size: clamp(24px, 2vw, 28px);
@@ -1228,8 +1220,7 @@ dialog::backdrop {
     column-gap: 24px;
     margin-bottom: 35px;
   }
-  .studio .portrait,
-  .studio aside:before {
+  .studio .portrait {
     grid-row: 1/6;
   }
   .studio h1 {
@@ -1488,10 +1479,8 @@ dialog::backdrop {
     column-gap: 16px;
     margin-bottom: 24px;
   }
-  .studio .portrait,
-  .studio aside:before {
+  .studio .portrait {
     grid-row: 1/4;
-    object-position: 50% 18%;
   }
   .studio .social {
     grid-column: 1/-1;
@@ -1597,7 +1586,9 @@ main .visitor-slot {
   margin: 10px auto;
 }
 .dots img {
+  display: block;
   width: 100%;
+  height: auto;
 }
 .dots i {
   position: absolute;
